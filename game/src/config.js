@@ -1,6 +1,8 @@
 // config.js — every number that tunes Lexicon Leap, in one place.
 // The tide is the clock: it rises for the whole level, and a level is lost
 // when it reaches the top. Longer ladders (higher par) earn a slower tide.
+// The palette is a bright lagoon teal: the world stays luminous so the
+// cream tiles, the cyan water and the feedback pills read at a glance.
 
 export const VIEW = { width: 1280, height: 720 };
 
@@ -19,21 +21,30 @@ export function tideSecondsForPar(par) {
 }
 
 export const COLORS = {
-  deep: "#062a33",
-  deep2: "#0a3d4a",
-  panel: "#0d4a5a",
-  panelEdge: "#2b7f95",
+  deep: "#0e5064",
+  deep2: "#1b7a99",
+  panel: "#176a84",
+  panelEdge: "#5fbcd4",
   tile: "#f4ead2",
   tileEdge: "#c9a86a",
   tileText: "#123a44",
   changed: "#ffd166",
   good: "#7be495",
   bad: "#ff7b7b",
-  tide: "#2ea8d8",
+  tide: "#45c8f2",
   tideDanger: "#ff5d5d",
-  ink: "#eaf6f8",
-  dim: "#9fc6cf",
+  ink: "#f2fbfd",
+  dim: "#c9e9f1",
   gold: "#ffd166",
+  ghostFill: "rgba(168,220,236,0.62)",
+  ghostEdge: "#d8f4fc",
+  ghostText: "#0f4a5e",
+  water: "rgba(69,200,242,0.55)",
+  waterDeep: "rgba(35,150,205,0.62)",
+  foam: "#eafcff",
+  pillGood: "#177a4c",
+  pillBad: "#b03030",
+  chipAmber: "#e8a13a",
 };
 
 export const FONT = {

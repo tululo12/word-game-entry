@@ -16,29 +16,33 @@ export function shotWorld(name) {
     return world;
   }
   if (name === "play") {
-    // Level 7 mid-climb: two legal steps banked, one bad guess just judged,
-    // so the frame shows the ladder, the streak and the feedback together.
+    // Level 7 mid-climb, staged coherently: a two-letter miss judged
+    // first, then two legal steps banked (streak ×2), a hint called, and
+    // the next try "BEEP" fully typed — every element on screen agrees.
     startCampaign(world);
     startLevel(world, 6); // BEAR -> DEEP
     world.score = 1240;
+    climb(world, "BEEP"); // real bad guess: 2 letters changed, judged
     climb(world, "DEAR");
     climb(world, "DEER");
-    climb(world, "BEAR"); // real bad guess: 2 letters changed, judged on screen
-    world.typed = "DEE"; // the player is already typing the next try
+    useHint(world); // HINT: CHANGE LETTER 4 TO P
+    world.typed = "BEEP"; // the player's next try, typed in full
     world.tide = 0.42;
     world.now = 30;
     return world;
   }
   if (name === "complete") {
+    // The campaign's final ladder, climbed at par: the shot shows the
+    // LEXICON MASTER victory, all 36 stars, not just one level's end.
     startCampaign(world);
-    startLevel(world, 10); // PLANT -> PEACH at par
-    world.score = 5210;
-    world.totalStars = 24;
-    climb(world, "PLANE");
-    climb(world, "PLACE");
-    climb(world, "PEACE");
+    startLevel(world, 11); // STONE -> SHAPE at par
+    world.score = 15302;
+    world.totalStars = 33;
+    climb(world, "STORE");
+    climb(world, "STARE");
+    climb(world, "SHARE");
     world.tide = 0.35;
-    climb(world, "PEACH");
+    climb(world, "SHAPE");
     world.now = 40;
     return world;
   }
