@@ -13,7 +13,9 @@ export const SCORE = {
   timeBonusPerSecond: 8,
   underParBonus: 120,  // per step saved against par
   hintCost: 75,
-  invalidPenalty: 10,  // small cost so guessing blindly is never free
+  invalidPenalty: 10,  // small cost so guessing blindly is never free;
+                       // the streak survives a rejection — the tide is
+                       // the real price of a wasted guess
 };
 
 export function tideSecondsForPar(par) {
@@ -45,6 +47,17 @@ export const COLORS = {
   pillGood: "#177a4c",
   pillBad: "#b03030",
   chipAmber: "#e8a13a",
+  // Campaign pips + live stars: gold earned, pale current, dim unearned.
+  // The dim star stays luminous (lum ~121) so unearned never reads as a
+  // dark hole in the HUD; gold sits ~90 lum above it.
+  pipCurrent: "#ffffff",
+  pipEmpty: "#4aa3bd",
+  starDim: "#35788f",
+  panelBright: "rgba(30,118,145,0.92)",
+  demoBright: "rgba(20,94,116,0.88)",
+  victoryPanel: "rgba(28,120,148,0.96)",
+  pressPill: "rgba(16,72,92,0.85)",
+  confetti: ["#ffd166", "#fff3d6", "#7be495", "#9be7ff", "#ffb3c8"],
 };
 
 export const FONT = {

@@ -16,24 +16,27 @@ export function shotWorld(name) {
     return world;
   }
   if (name === "play") {
-    // Level 7 mid-climb, staged coherently: a two-letter miss judged
-    // first, then two legal steps banked (streak ×2), a hint called, and
-    // the next try "BEEP" fully typed — every element on screen agrees.
+    // Level 7 mid-climb, staged coherently: two legal steps banked
+    // (streak ×2), a hint called, then a one-letter try the dictionary
+    // rejects — the red ✗ banner is the last word on screen, the hint
+    // bubble still points at P, and the player is retyping the rejected
+    // word in full. A rejected guess is not a step, so the streak holds.
     startCampaign(world);
     startLevel(world, 6); // BEAR -> DEEP
     world.score = 1240;
-    climb(world, "BEEP"); // real bad guess: 2 letters changed, judged
     climb(world, "DEAR");
     climb(world, "DEER");
     useHint(world); // HINT: CHANGE LETTER 4 TO P
-    world.typed = "BEEP"; // the player's next try, typed in full
+    climb(world, "DEEF"); // real rejection: one letter changed, not a word
+    world.typed = "DEEF"; // the rejected try, typed again in full
     world.tide = 0.42;
     world.now = 30;
     return world;
   }
   if (name === "complete") {
     // The campaign's final ladder, climbed at par: the shot shows the
-    // LEXICON MASTER victory, all 36 stars, not just one level's end.
+    // LEXICON MASTER victory, all 36 stars and twelve gold pips, not
+    // just one level's end.
     startCampaign(world);
     startLevel(world, 11); // STONE -> SHAPE at par
     world.score = 15302;

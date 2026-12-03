@@ -18,7 +18,7 @@ export function createWorld() {
     feedback: "",        // last feedback line, shown big
     feedbackGood: true,
     feedbackAt: 0,
-    streak: 0,
+    streak: 0,           // consecutive legal rungs; rejections never break it
     stepsUsed: 0,
     hintsUsed: 0,
     tide: 0,             // 0..1, the level is lost at 1
@@ -67,7 +67,11 @@ export function startCampaign(world) {
 }
 
 // One proposed step, judged by ladder.js. Legal steps climb the ladder and
-// pay points; illegal ones cost a little score, break the streak and shake.
+// pay points. A rejected guess is not a step — like a word the dictionary
+// does not know in Wordle, it never lands, so it costs a few points and a
+// shake but the climb streak (consecutive legal rungs) survives it; the
+// rising tide is the real price of guessing blindly. Only undo breaks a
+// streak, because stepping back undoes a rung that was really climbed.
 export function submitStep(world) {
   if (world.screen !== "play") return;
   const level = levelOf(world);
@@ -77,7 +81,6 @@ export function submitStep(world) {
   world.feedbackGood = verdict.ok;
   world.feedbackAt = world.now;
   if (!verdict.ok) {
-    world.streak = 0;
     world.shake = 0.45;
     world.typed = "";
     world.score = Math.max(0, world.score - SCORE.invalidPenalty);

@@ -2,6 +2,8 @@
 // A legal step changes exactly one letter and lands on a real dictionary word.
 // solveLadder runs breadth-first search over the dictionary graph, so par (the
 // fewest possible steps) and every hint come from a proven shortest path.
+// Every verdict is named in plain words (✓ counts, ✗ and why), so a player
+// who is refused always learns which rule refused them.
 
 import { WORD_SETS } from "./dictionary.js";
 
@@ -23,23 +25,26 @@ export function changedIndex(a, b) {
 
 // Judge one proposed step. Returns { ok, reason } where reason is the exact
 // feedback line the player reads, so the game never hides why a move failed.
+// Rejections carry a ✗ so the verdict reads before the words do; a legal
+// step earns a ✓. A rejected guess is not a step: it never reaches the
+// ladder, so the climb streak survives it (world.js keeps the streak).
 export function judgeStep(from, to) {
   const next = String(to).toUpperCase();
   if (next.length !== from.length) {
-    return { ok: false, reason: "WRONG LENGTH — USE " + from.length + " LETTERS" };
+    return { ok: false, reason: "✗ WRONG LENGTH — USE " + from.length + " LETTERS" };
   }
   if (next === from) {
-    return { ok: false, reason: "SAME WORD — CHANGE ONE LETTER" };
+    return { ok: false, reason: "✗ SAME WORD — CHANGE ONE LETTER" };
   }
   const diff = letterDiff(from, next);
   if (diff > 1) {
-    return { ok: false, reason: diff + " LETTERS CHANGED — CHANGE JUST ONE" };
+    return { ok: false, reason: "✗ " + diff + " LETTERS CHANGED — CHANGE JUST ONE" };
   }
   const set = WORD_SETS[from.length];
   if (!set || !set.has(next)) {
-    return { ok: false, reason: next + " IS NOT IN THE DICTIONARY" };
+    return { ok: false, reason: "✗ " + next + " IS NOT IN THE DICTIONARY" };
   }
-  return { ok: true, reason: "ONE LETTER CHANGED — " + next + " COUNTS" };
+  return { ok: true, reason: "✓ ONE LETTER CHANGED — " + next + " COUNTS" };
 }
 
 function neighbours(word, set) {

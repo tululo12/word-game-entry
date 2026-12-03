@@ -1,7 +1,8 @@
 // input.js — keyboard and mouse, one action per key so the controls fit on
-// the cover: type the next word, ENTER climbs, H hints, U steps back,
-// R restarts the level. Mouse players click the letter pad and buttons;
-// the pad layout lives here so render.js and hit-testing always agree.
+// the cover: type the next word, ENTER climbs, TAB hints, ESC steps back,
+// F2 restarts the level (letter keys always type letters). Mouse players
+// click the letter pad and buttons; the pad layout lives here so render.js
+// and hit-testing always agree.
 
 import {
   startCampaign, submitStep, useHint, undoStep, typeLetter, backspace,
@@ -9,7 +10,9 @@ import {
 } from "./world.js";
 import { soundStep, soundBad, soundHint, soundType } from "./audio.js";
 
-export const PAD = { x: 390, y: 560, cols: 13, w: 38, h: 34, gap: 4 };
+// Keys are 40×36 so the 28px letters stay bold and tappable; the pad
+// spans x 390–946, leaving the action buttons their own column.
+export const PAD = { x: 390, y: 560, cols: 13, w: 40, h: 36, gap: 3 };
 export const PAD_ROWS = ["ABCDEFGHIJKLM", "NOPQRSTUVWXYZ"];
 
 export function padButtonAt(x, y) {
@@ -26,9 +29,9 @@ export function padButtonAt(x, y) {
 }
 
 export const BUTTONS = [
-  { id: "enter", label: "ENTER ↵ CLIMB", x: 940, y: 560, w: 162, h: 72 },
-  { id: "hint", label: "HINT (TAB)", x: 1112, y: 560, w: 130, h: 34 },
-  { id: "undo", label: "UNDO (ESC)", x: 1112, y: 598, w: 130, h: 34 },
+  { id: "enter", label: "ENTER ↵", sub: "CLIMB", x: 954, y: 560, w: 162, h: 76 },
+  { id: "hint", label: "HINT", x: 1124, y: 560, w: 118, h: 36 },
+  { id: "undo", label: "UNDO", x: 1124, y: 600, w: 118, h: 36 },
 ];
 
 export function buttonAt(x, y) {
