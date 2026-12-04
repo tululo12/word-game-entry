@@ -13,6 +13,7 @@ export function createWorld() {
     levelIndex: 0,
     score: 0,
     totalStars: 0,
+    levelStars: [],      // stars earned on each finished ladder, by index
     ladder: [],          // words climbed so far, start word first
     typed: "",           // the word the player is composing
     feedback: "",        // last feedback line, shown big
@@ -63,6 +64,7 @@ export function startLevel(world, index) {
 export function startCampaign(world) {
   world.score = 0;
   world.totalStars = 0;
+  world.levelStars = [];
   startLevel(world, 0);
 }
 
@@ -106,6 +108,7 @@ function completeLevel(world) {
   const gained = SCORE.levelBase + timeLeft * SCORE.timeBonusPerSecond + saved * SCORE.underParBonus;
   world.score += gained;
   world.totalStars += stars;
+  world.levelStars[world.levelIndex] = stars;
   world.levelResult = { stars, gained, timeLeft, stepsUsed: world.stepsUsed, par: level.par };
   world.feedback = "TARGET REACHED — " + level.target + " IN " + world.stepsUsed + " STEPS";
   world.feedbackGood = true;

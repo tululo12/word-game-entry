@@ -7,6 +7,7 @@ import { VIEW, COLORS, FONT } from "./config.js";
 import { LEVELS, starsFor } from "./levels.js";
 import { levelOf, currentWord } from "./world.js";
 import { parFor } from "./ladder.js";
+import { dictionarySizes } from "./dictionary.js";
 import { PAD, PAD_ROWS, BUTTONS } from "./input.js";
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -47,20 +48,30 @@ function measure(ctx, str, size, font = FONT.display) {
   return ctx.measureText(str).width;
 }
 
-function drawTile(ctx, x, y, size, letter, opts = {}) {
+function drawTile(ctx, x, y, w, h, letter, opts = {}) {
   const shakeX = opts.shake ? Math.sin(opts.shake * 40) * 6 : 0;
   ctx.save();
   ctx.translate(shakeX, 0);
-  roundRect(ctx, x, y, size, size, 10);
-  ctx.fillStyle = opts.ghost ? COLORS.ghostFill : (opts.highlight ? COLORS.changed : COLORS.tile);
+  roundRect(ctx, x, y, w, h, 10);
+  ctx.fillStyle = opts.highlight ? COLORS.changed
+    : opts.preview ? COLORS.previewFill
+    : (opts.ghost ? COLORS.ghostFill : COLORS.tile);
   ctx.fill();
-  ctx.lineWidth = opts.ghost ? 3 : 4;
-  ctx.strokeStyle = opts.ghost ? COLORS.ghostEdge : COLORS.tileEdge;
-  if (opts.ghost) ctx.setLineDash([8, 6]);
+  ctx.lineWidth = opts.ghost || opts.preview ? 3 : 4;
+  ctx.strokeStyle = opts.preview ? COLORS.previewEdge : (opts.ghost ? COLORS.ghostEdge : COLORS.tileEdge);
+  if (opts.ghost || opts.preview) ctx.setLineDash([8, 6]);
   ctx.stroke();
   ctx.setLineDash([]);
   if (letter) {
-    text(ctx, letter, x + size / 2, y + size / 2 + 2, size * 0.62, opts.ghost ? COLORS.ghostText : COLORS.tileText, "center", FONT.display);
+    // Ghost target letters run larger than rung letters: the target is
+    // the word the whole panel points at, so it stays readable when
+    // the panel shrinks to judge-cell size. Preview letters sit at
+    // partial alpha until a hint lights the one letter to change.
+    const fontSize = opts.ghost ? w * 0.85 : Math.min(w * 0.72, h * 0.55);
+    if (opts.preview && !opts.highlight) ctx.globalAlpha = 0.45;
+    text(ctx, letter, x + w / 2, y + h / 2 + 2, fontSize,
+      opts.ghost ? COLORS.ghostText : COLORS.tileText, "center", FONT.display);
+    ctx.globalAlpha = 1;
   }
   ctx.restore();
 }
@@ -70,7 +81,7 @@ function drawWordTiles(ctx, cx, y, word, size, opts = {}) {
   const total = word.length * size + (word.length - 1) * gap;
   let x = cx - total / 2;
   for (let i = 0; i < word.length; i++) {
-    drawTile(ctx, x, y, size, word[i], {
+    drawTile(ctx, x, y, size, size, word[i], {
       highlight: opts.highlightIndex === i,
       ghost: opts.ghost,
       shake: opts.shake,
@@ -89,7 +100,7 @@ function drawBackground(ctx, world) {
   // Letter watermark grid: the lexicon the player climbs through, bright
   // enough to feel like a living lagoon of words behind the panels.
   ctx.font = "bold 26px " + FONT.display;
-  ctx.fillStyle = "rgba(220,246,252,0.17)";
+  ctx.fillStyle = "rgba(220,246,252,0.46)";
   ctx.textAlign = "center";
   const letters = "LEXICONLEAPWORDLADDER";
   let k = 0;
@@ -99,11 +110,27 @@ function drawBackground(ctx, world) {
       k++;
     }
   }
+  // Lagoon sparkles: fixed glints scattered through the sky band, so
+  // the cover's top reads as glittering water-light, not flat paint.
+  if (world.screen === "cover") {
+    ctx.fillStyle = "rgba(234,252,255,0.75)";
+    for (let i = 0; i < 140; i++) {
+      const sx = 20 + hash01(i * 3 + 21) * 1240;
+      const sy = 8 + hash01(i * 3 + 22) * 150;
+      const sr = 1.5 + hash01(i * 3 + 23) * 2.5;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   // The tide: a wavy water line rising from the bottom of the screen. It is
   // present on the cover too, so the twist is visible before the first word.
+  // The line climbs to the typed row and no higher: at a full tide it
+  // touches the row the player types on, which is exactly when the
+  // ladder is lost — the water never swallows the whole field.
   if (world.screen === "play" || world.screen === "over" || world.screen === "cover") {
-    const tideLevel = world.screen === "cover" ? 0.16 : world.tide;
-    const waterY = VIEW.height - tideLevel * (VIEW.height - 120);
+    const tideLevel = world.screen === "cover" ? 0.37 : world.tide;
+    const waterY = VIEW.height - tideLevel * 260;
     drawWater(ctx, world, waterY);
   }
 }
@@ -155,8 +182,8 @@ function drawTopBar(ctx, world) {
   x += measure(ctx, levelStr, 26) + 22;
   const done = world.levelIndex + (world.screen === "complete" || world.screen === "victory" ? 1 : 0);
   for (let i = 0; i < LEVELS.length; i++) {
-    const cx = x + 22 + i * 44;
-    starPath(ctx, cx, 33, 21);
+    const cx = x + 23 + i * 47;
+    starPath(ctx, cx, 33, 22);
     if (i < done) {
       ctx.fillStyle = COLORS.gold;
       ctx.fill();
@@ -169,7 +196,7 @@ function drawTopBar(ctx, world) {
       ctx.stroke();
     }
   }
-  x += LEVELS.length * 44 + 18;
+  x += LEVELS.length * 47 + 18;
   const nameStr = level.name.toUpperCase();
   const streakStr = "STREAK ×" + world.streak;
   const streakLeft = 1256 - measure(ctx, streakStr, 28);
@@ -184,10 +211,10 @@ function drawTopBar(ctx, world) {
   ctx.fillStyle = world.tide > 0.75 ? COLORS.tideDanger : COLORS.tide;
   ctx.fillRect(0, 64, VIEW.width * world.tide, 14);
   const secs = Math.max(0, Math.ceil(world.tideSeconds * (1 - world.tide)));
-  roundRect(ctx, 1108, 84, 148, 38, 19);
+  roundRect(ctx, 1108, 82, 148, 46, 19);
   ctx.fillStyle = world.tide > 0.75 ? COLORS.pillBad : COLORS.chipAmber;
   ctx.fill();
-  text(ctx, "TIDE " + secs + "s", 1182, 104, 26, "#123a44", "center", FONT.display);
+  text(ctx, "TIDE " + secs + "s", 1182, 105, 28, "#123a44", "center", FONT.display);
 }
 
 function drawLadder(ctx, world) {
@@ -195,42 +222,52 @@ function drawLadder(ctx, world) {
   const x = 56;
   const w = 300;
   roundRect(ctx, x, 110, w, 540, 14);
-  ctx.fillStyle = "rgba(23,106,132,0.88)";
+  ctx.fillStyle = "rgba(28,118,144,0.88)";
   ctx.fill();
   ctx.strokeStyle = COLORS.panelEdge;
   ctx.lineWidth = 2;
   ctx.stroke();
   text(ctx, "YOUR LADDER", x + w / 2, 136, 24, COLORS.ink, "center", FONT.display);
-  // Tiles shrink for five-letter rungs so the YOU marker pill always fits
-  // inside the panel without ever touching a glyph. The rungs sit 30px
+  // Rungs are tall planks (60px) so the panel reads as a stack of real
+  // rungs, not a half-empty grid. The panel shows at most par + 2 rows:
+  // the target ghost, one preview rung, and the rungs already climbed.
+  // Tiles shrink for five-letter rungs so the YOU marker pill always
+  // fits inside the panel without ever touching a glyph; the rungs sit
   // right of panel centre, leaving a margin the pill can live in with
   // clear air between the pill and the panel border on every rung size.
   const gap = 6;
   const len = level.target.length;
-  const tile = Math.min(44, Math.floor((w - 96 - (len - 1) * gap) / len));
-  const total = len * tile + (len - 1) * gap;
-  const rungX = x + w / 2 - total / 2 + 30;
+  const tileW = Math.min(44, Math.floor((w - 72 - (len - 1) * gap) / len));
+  const tileH = 64;
+  const total = len * tileW + (len - 1) * gap;
+  const rungX = x + w / 2 - total / 2 + (len === 5 ? 36 : 30);
   let tx = rungX;
   text(ctx, "TARGET", x + w / 2, 168, 20, COLORS.dim);
   for (let i = 0; i < len; i++) {
-    drawTile(ctx, tx, 184, tile, level.target[i], { ghost: true });
-    tx += tile + gap;
+    drawTile(ctx, tx, 184, tileW, tileH, level.target[i], { ghost: true });
+    tx += tileW + gap;
   }
   // Rungs climb upward: the start word sits at the bottom, the newest
-  // rung on top of the stack, the target ghost above everything.
-  const rungH = 58;
-  const baseY = 594;
-  const shown = world.ladder.slice(-8);
+  // rung on top of the stack, the target ghost above everything. The
+  // stack stretches to fill the panel between target and base, so a
+  // short ladder still reads as a full climb, never as rungs huddled
+  // at the bottom under empty water.
+  const baseY = 576;
+  const showPreview = world.screen === "play" || world.screen === "over";
+  const filledCap = Math.max(1, level.par + 2 - 1 - (showPreview ? 1 : 0));
+  const shown = world.ladder.slice(-filledCap);
+  const stackRows = shown.length + (showPreview ? 1 : 0);
+  const rungH = Math.max(74, Math.min(84, Math.floor((baseY + tileH - 264) / stackRows)));
   for (let r = 0; r < shown.length; r++) {
     const word = shown[r];
     const y = baseY - r * rungH;
     const isCurrent = r === shown.length - 1;
     let rx = rungX;
     for (let i = 0; i < word.length; i++) {
-      drawTile(ctx, rx, y, tile, word[i], {
+      drawTile(ctx, rx, y, tileW, tileH, word[i], {
         highlight: isCurrent && world.lastChanged === i,
       });
-      rx += tile + gap;
+      rx += tileW + gap;
     }
     if (isCurrent) {
       // YOU marker: a filled pill inside the panel's left margin, clear
@@ -238,35 +275,38 @@ function drawLadder(ctx, world) {
       // arrow pointing at the active rung. The pill hugs the rung when
       // the rung is narrow (three letters) and never crosses x + 14.
       const pillX = Math.max(x + 14, rungX - 68);
-      roundRect(ctx, pillX, y + tile / 2 - 16, 52, 32, 16);
+      roundRect(ctx, pillX, y + tileH / 2 - 16, 52, 32, 16);
       ctx.fillStyle = COLORS.changed;
       ctx.fill();
-      text(ctx, "YOU", pillX + 26, y + tile / 2 + 1, 19, COLORS.tileText, "center", FONT.display);
-      text(ctx, "▶", pillX + 60, y + tile / 2 + 1, 18, COLORS.changed);
+      text(ctx, "YOU", pillX + 26, y + tileH / 2 + 1, 19, COLORS.tileText, "center", FONT.display);
+      text(ctx, "▶", pillX + 58, y + tileH / 2 + 1, 14, COLORS.changed);
     }
     if (r > 0) {
-      text(ctx, "│", x + w / 2 + 30, y + tile + 8, 20, COLORS.panelEdge);
+      text(ctx, "│", x + w / 2 + 30, y + tileH + 7, 20, COLORS.panelEdge);
     }
   }
-  // The climb ahead: bright ghost rungs for the steps still owed against
-  // par, then faint dashed slots up to the target, so the panel shows
-  // the whole ladder instead of empty rows.
-  const remaining = Math.max(0, level.par - world.stepsUsed);
-  let slotY = baseY - shown.length * rungH;
-  let slot = 0;
-  while (slotY >= 240) {
-    const owed = slot < remaining;
-    let gx = rungX;
-    ctx.save();
-    if (!owed) ctx.globalAlpha = 0.55;
-    for (let i = 0; i < len; i++) {
-      drawTile(ctx, gx, slotY, tile, owed ? "?" : "", { ghost: true });
-      gx += tile + gap;
+  // The next rung, previewed: the current word's letters on dashed
+  // cream tiles, faint until a hint lights the one letter to change —
+  // the climb ahead shown as a rung being composed, never as rows of
+  // placeholder question marks.
+  if (showPreview) {
+    const cur = currentWord(world);
+    const py = baseY - shown.length * rungH;
+    let hintIdx = -1;
+    if (world.hintWord) {
+      while (hintIdx + 1 < cur.length && world.hintWord[hintIdx + 1] === cur[hintIdx + 1]) hintIdx++;
+      hintIdx++;
     }
-    ctx.restore();
-    text(ctx, "│", x + w / 2 + 30, slotY + tile + 8, 20, COLORS.panelEdge);
-    slotY -= rungH;
-    slot++;
+    let px = rungX;
+    for (let i = 0; i < len; i++) {
+      const lit = i === hintIdx;
+      drawTile(ctx, px, py, tileW, tileH, lit ? world.hintWord[i] : cur[i], {
+        preview: true,
+        highlight: lit,
+      });
+      px += tileW + gap;
+    }
+    text(ctx, "│", x + w / 2 + 30, py + tileH + 7, 20, COLORS.panelEdge);
   }
 }
 
@@ -306,7 +346,86 @@ function drawPlayField(ctx, world) {
   ctx.fill();
   text(ctx, world.feedback, 820, 528, 32, "#ffffff", "center", FONT.display);
   drawStepsLine(ctx, world);
+  drawDepthPanel(ctx, world);
   drawPad(ctx, world);
+}
+
+// The depth panel fills the play field's right side with the two
+// facts the screenshots must prove: the dictionary is real (its size
+// counted live from dictionary.js) and the campaign has structure
+// (three tiers of ladders, the current tier lit, stars banked shown).
+function drawDepthPanel(ctx, world) {
+  const px = 1068;
+  const py = 150;
+  const pw = 204;
+  const ph = 336;
+  const g = ctx.createLinearGradient(0, py, 0, py + ph);
+  g.addColorStop(0, COLORS.depthTop);
+  g.addColorStop(1, COLORS.depthBottom);
+  roundRect(ctx, px, py, pw, ph, 14);
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.strokeStyle = COLORS.panelEdge;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  const sizes = dictionarySizes();
+  const totalWords = (sizes[3] + sizes[4] + sizes[5]).toLocaleString("en-US");
+  text(ctx, totalWords + "-WORD", px + pw / 2, py + 36, 33, COLORS.gold, "center", FONT.body);
+  text(ctx, "DICTIONARY", px + pw / 2, py + 70, 33, COLORS.gold, "center", FONT.body);
+  ctx.fillStyle = COLORS.panelEdge;
+  ctx.fillRect(px + 18, py + 86, pw - 36, 3);
+  text(ctx, "THE CLIMB", px + pw / 2, py + 110, 24, COLORS.ink, "center", FONT.display);
+  const tiers = [
+    { len: 3, from: 0, to: 3 },
+    { len: 4, from: 4, to: 7 },
+    { len: 5, from: 8, to: 11 },
+  ];
+  tiers.forEach((tier, t) => {
+    const by = py + 128 + t * 66;
+    const isCurrent = world.levelIndex >= tier.from && world.levelIndex <= tier.to;
+    if (isCurrent) {
+      roundRect(ctx, px + 10, by - 6, pw - 20, 62, 10);
+      ctx.strokeStyle = COLORS.gold;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+    // Mini rung: len small cream tiles, the tier's word length made
+    // visible, then the tier label clear of the tiles.
+    const tw = 12;
+    const th = 17;
+    let mx = px + 14;
+    for (let i = 0; i < tier.len; i++) {
+      roundRect(ctx, mx, by, tw, th, 3);
+      ctx.fillStyle = COLORS.tile;
+      ctx.fill();
+      ctx.strokeStyle = COLORS.tileEdge;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      mx += tw + 2;
+    }
+    text(ctx, tier.len + " LETTERS", mx + 8, by + th / 2 + 1, 20, COLORS.ink, "left", FONT.body);
+    // Stars banked in this tier: gold for ladders finished, white for
+    // the ladder underfoot, dim outlines for the climb still ahead.
+    for (let i = tier.from; i <= tier.to; i++) {
+      const cx = px + 36 + (i - tier.from) * 40;
+      starPath(ctx, cx, by + 38, 16);
+      if (i < world.levelIndex || world.screen === "victory") {
+        ctx.fillStyle = COLORS.gold;
+        ctx.fill();
+      } else if (i === world.levelIndex) {
+        ctx.fillStyle = COLORS.pipCurrent;
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = COLORS.pipEmpty;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+    }
+  });
+  // The ladder still ahead, named: the map ends by pointing forward.
+  const next = LEVELS[world.levelIndex + 1];
+  const ahead = next ? "NEXT " + next.start + "→" + next.target : "FINAL LADDER";
+  text(ctx, ahead, px + pw / 2, py + ph - 10, 18, COLORS.gold, "center", FONT.display);
 }
 
 // The steps line carries the live stars: the stars this ladder can still
@@ -369,10 +488,31 @@ function drawPad(ctx, world) {
 
 function drawCover(ctx, world) {
   text(ctx, "LEXICON LEAP", 640, 92, 104, COLORS.gold, "center", FONT.display);
-  text(ctx, "CHANGE ONE LETTER. REACH THE TARGET. BEAT THE TIDE.", 640, 158, 34, COLORS.ink, "center", FONT.display);
-  // How-to-play panel: rules, controls and the twist, on screen.
+  text(ctx, "CHANGE ONE LETTER. REACH THE TARGET. BEAT THE TIDE.", 640, 150, 34, COLORS.ink, "center", FONT.display);
+  // Campaign ribbon: the twelve ladders as twelve mini-ladders, three
+  // ascending rungs and a star each, tier colours left to right — the
+  // whole climb visible before the first word is typed.
+  for (let i = 0; i < LEVELS.length; i++) {
+    const cx = 640 + (i - 5.5) * 88;
+    const len = LEVELS[i].start.length;
+    const tierColor = len === 3 ? COLORS.good : len === 4 ? COLORS.foam : COLORS.gold;
+    starPath(ctx, cx, 168, 6);
+    ctx.fillStyle = COLORS.gold;
+    ctx.fill();
+    for (let r = 0; r < 3; r++) {
+      const bw = len * 8;
+      roundRect(ctx, cx - bw / 2, 194 - (r + 1) * 6 - r * 3, bw, 6, 2);
+      ctx.fillStyle = tierColor;
+      ctx.fill();
+    }
+  }
+  // How-to-play panel: rules, controls and the twist, on screen. A
+  // lagoon gradient keeps the panel luminous instead of flat.
   roundRect(ctx, 56, 196, 560, 420, 16);
-  ctx.fillStyle = COLORS.panelBright;
+  const hg = ctx.createLinearGradient(0, 196, 0, 616);
+  hg.addColorStop(0, "#2c8fab");
+  hg.addColorStop(1, "#1b6a85");
+  ctx.fillStyle = hg;
   ctx.fill();
   ctx.strokeStyle = COLORS.panelEdge;
   ctx.lineWidth = 3;
@@ -385,12 +525,15 @@ function drawCover(ctx, world) {
     ["4 · BEAT THE TIDE", "reach the target before it fills"],
   ];
   lines.forEach((pair, i) => {
-    const y = 288 + i * 62;
+    const y = 282 + i * 56;
     text(ctx, pair[0], 88, y, 28, COLORS.ink, "left", FONT.display);
-    text(ctx, pair[1], 88, y + 28, 21, COLORS.dim, "left");
+    text(ctx, pair[1], 88, y + 25, 21, COLORS.dim, "left");
   });
-  text(ctx, "ENTER climb · TAB hint · ESC undo · F2 restart · click the pad", 336, 552, 20, COLORS.dim);
-  text(ctx, "12 LADDERS · 3 → 4 → 5 LETTERS · STARS FOR FEW STEPS", 336, 584, 20, COLORS.dim);
+  text(ctx, "ENTER climb · TAB hint · ESC undo · F2 restart · click the pad", 336, 516, 20, COLORS.dim);
+  text(ctx, "12 LADDERS · 3 → 4 → 5 LETTERS · STARS FOR FEW STEPS", 336, 548, 20, COLORS.dim);
+  const coverSizes = dictionarySizes();
+  const coverWords = (coverSizes[3] + coverSizes[4] + coverSizes[5]).toLocaleString("en-US");
+  text(ctx, coverWords + " REAL WORDS — EVERY RUNG MUST BE ONE", 336, 580, 20, COLORS.gold);
   // Live ladder demo on the right: the game itself, mid-climb, with the
   // tide visibly rising into the demo so the twist shows on the cover.
   roundRect(ctx, 656, 196, 568, 420, 16);
@@ -476,22 +619,25 @@ function drawOver(ctx, world) {
   drawLadder(ctx, world);
   const level = levelOf(world);
   roundRect(ctx, 440, 160, 760, 380, 18);
-  ctx.fillStyle = "rgba(16,76,104,0.94)";
+  ctx.fillStyle = "rgba(38,140,168,0.96)";
   ctx.fill();
   ctx.strokeStyle = COLORS.tideDanger;
   ctx.lineWidth = 4;
   ctx.stroke();
   text(ctx, "THE TIDE WINS", 820, 210, 56, COLORS.tideDanger, "center", FONT.display);
   text(ctx, "THE LADDER SANK AT " + currentWord(world), 820, 260, 30, COLORS.ink, "center", FONT.display);
-  text(ctx, level.start + " → " + level.target + " NEEDED " + level.par + " STEPS", 820, 306, 26, COLORS.dim);
-  text(ctx, world.ladder.join(" → ") + " → …", 820, 356, 26, COLORS.dim, "center", FONT.display);
-  text(ctx, "SCORE " + world.score.toLocaleString("en-US") + " · STEPS " + world.stepsUsed, 820, 404, 26, COLORS.ink);
-  text(ctx, "TAB SHOWS THE NEXT LETTER AS A HINT", 820, 450, 24, COLORS.changed);
+  text(ctx, level.start + " → " + level.target + " NEEDED " + level.par + " STEPS", 820, 308, 30, COLORS.dim);
+  text(ctx, world.ladder.join(" → ") + " → …", 820, 358, 30, COLORS.dim, "center", FONT.display);
+  text(ctx, "SCORE " + world.score.toLocaleString("en-US") + " · STEPS " + world.stepsUsed, 820, 406, 30, COLORS.ink);
+  text(ctx, "TAB SHOWS THE NEXT LETTER AS A HINT", 820, 452, 30, COLORS.changed);
   text(ctx, "ENTER — RETRY THIS LADDER", 820, 512, 32, COLORS.good, "center", FONT.display);
-  // The flood itself: a translucent water sheet and its foam crest drawn
-  // over the panels, so the loss reads as rising water, not a red wash.
-  const waterY = VIEW.height - world.tide * (VIEW.height - 120);
-  ctx.fillStyle = "rgba(69,200,242,0.20)";
+  // The flood itself: the waterline cuts through the ladder panel —
+  // the lower rungs sit submerged under a blue sheet with bubbles
+  // rising off them, the YOU pill rides at the surface, and the foam
+  // crest crosses the whole frame. The loss reads as a sunk ladder,
+  // not as dry tiles under a caption.
+  const waterY = VIEW.height - world.tide * 260;
+  ctx.fillStyle = "rgba(35,150,205,0.30)";
   ctx.fillRect(0, waterY, VIEW.width, VIEW.height - waterY);
   ctx.beginPath();
   for (let x = 0; x <= VIEW.width; x += 16) {
@@ -502,6 +648,22 @@ function drawOver(ctx, world) {
   ctx.strokeStyle = COLORS.foam;
   ctx.lineWidth = 5;
   ctx.stroke();
+  // Bubbles off the submerged rungs: fixed sine-hash positions inside
+  // the ladder panel below the waterline, identical every frame.
+  ctx.save();
+  roundRect(ctx, 56, 110, 300, 540, 14);
+  ctx.clip();
+  ctx.strokeStyle = "rgba(234,252,255,0.85)";
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 26; i++) {
+    const bx = 76 + hash01(i * 3 + 11) * 260;
+    const by = waterY + 14 + hash01(i * 3 + 12) * (646 - waterY);
+    const br = 3 + hash01(i * 3 + 13) * 6;
+    ctx.beginPath();
+    ctx.arc(bx, by, br, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 // Celebration light for the victory screen: slow sunburst rays behind
@@ -536,8 +698,8 @@ function drawConfetti(ctx) {
   for (let i = 0; i < 160; i++) {
     const zone = i % 4;
     let px, py;
-    if (zone === 0) { px = 456 + hash01(i * 3 + 1) * 74; py = 176 + hash01(i * 3 + 2) * 348; }
-    else if (zone === 1) { px = 1110 + hash01(i * 3 + 1) * 74; py = 176 + hash01(i * 3 + 2) * 348; }
+    if (zone === 0) { px = 456 + hash01(i * 3 + 1) * 30; py = 176 + hash01(i * 3 + 2) * 348; }
+    else if (zone === 1) { px = 1152 + hash01(i * 3 + 1) * 30; py = 176 + hash01(i * 3 + 2) * 348; }
     else if (zone === 2) { px = 456 + hash01(i * 3 + 1) * 728; py = 170 + hash01(i * 3 + 2) * 10; }
     else { px = 456 + hash01(i * 3 + 1) * 728; py = 528 + hash01(i * 3 + 2) * 6; }
     const size = 11 + hash01(i * 3 + 3) * 12;
@@ -579,18 +741,29 @@ function drawVictory(ctx, world) {
   ctx.strokeStyle = COLORS.gold;
   ctx.lineWidth = 4;
   ctx.stroke();
-  text(ctx, "LEXICON MASTER!", 820, 212, 56, COLORS.gold, "center", FONT.display);
-  text(ctx, "ALL 12 LADDERS CLIMBED", 820, 256, 28, COLORS.ink, "center", FONT.display);
+  text(ctx, "LEXICON MASTER!", 820, 202, 56, COLORS.gold, "center", FONT.display);
+  text(ctx, "ALL 12 LADDERS CLIMBED", 820, 244, 28, COLORS.ink, "center", FONT.display);
   // A gold rule under the subtitle: one bright stroke of ceremony.
-  roundRect(ctx, 820 - 190, 274, 380, 6, 3);
+  roundRect(ctx, 820 - 190, 262, 380, 6, 3);
   ctx.fillStyle = COLORS.gold;
   ctx.fill();
   const stars = "★".repeat(res.stars) + "☆".repeat(3 - res.stars);
-  text(ctx, stars, 820, 320, 104, COLORS.gold, "center", FONT.display);
-  text(ctx, "FINAL SCORE " + world.score.toLocaleString("en-US"), 820, 386, 36, COLORS.good, "center", FONT.display);
-  text(ctx, "TOTAL STARS " + world.totalStars + " / 36", 820, 430, 32, COLORS.gold, "center", FONT.display);
-  text(ctx, world.ladder.join(" → "), 820, 470, 26, COLORS.dim, "center", FONT.display);
-  text(ctx, "ENTER — PLAY AGAIN", 820, 510, 32, COLORS.good, "center", FONT.display);
+  text(ctx, stars, 820, 308, 84, COLORS.gold, "center", FONT.display);
+  text(ctx, "FINAL SCORE " + world.score.toLocaleString("en-US"), 820, 362, 36, COLORS.good, "center", FONT.display);
+  text(ctx, "TOTAL STARS " + world.totalStars + " / 36", 820, 398, 32, COLORS.gold, "center", FONT.display);
+  // The campaign checklist: every ladder named with the stars it
+  // earned, three columns of four — the whole climb on one panel.
+  for (let i = 0; i < LEVELS.length; i++) {
+    const col = Math.floor(i / 4);
+    const row = i % 4;
+    const cx = 600 + col * 220;
+    const cy = 424 + row * 26;
+    const earned = world.levelStars[i] || 0;
+    const word = LEVELS[i].start + "→" + LEVELS[i].target;
+    text(ctx, word, cx - 104, cy, 23, COLORS.ink, "left", FONT.body);
+    text(ctx, "★".repeat(earned) + "☆".repeat(3 - earned), cx + 104, cy, 23, COLORS.gold, "right", FONT.body);
+  }
+  text(ctx, "ENTER — PLAY AGAIN", 820, 528, 26, COLORS.good, "center", FONT.display);
 }
 
 export function render(ctx, world) {

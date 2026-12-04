@@ -16,20 +16,26 @@ export function shotWorld(name) {
     return world;
   }
   if (name === "play") {
-    // Level 7 mid-climb, staged coherently: two legal steps banked
-    // (streak ×2), a hint called, then a one-letter try the dictionary
-    // rejects — the red ✗ banner is the last word on screen, the hint
-    // bubble still points at P, and the player is retyping the rejected
-    // word in full. A rejected guess is not a step, so the streak holds.
+    // The final ladder, one rung from the top: three legal steps banked
+    // (streak ×3 at step 3 of par 4), a hint called, then a one-letter
+    // try the dictionary rejects — the red ✗ banner is the last word on
+    // screen, the hint bubble still points at P, and the player is
+    // retyping the rejected word in full. A rejected guess is not a
+    // step, so the streak holds. The tide is parked at 14 seconds left,
+    // its foam crest just under the typed row: a five-letter climb at
+    // the moment of maximum tension, not a quiet mid-level pause.
     startCampaign(world);
-    startLevel(world, 6); // BEAR -> DEEP
-    world.score = 1240;
-    climb(world, "DEAR");
-    climb(world, "DEER");
+    startLevel(world, 11); // STONE -> SHAPE, par 4
+    world.score = 14850;
+    world.totalStars = 33;
+    world.levelStars = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3];
+    climb(world, "STORE");
+    climb(world, "SHORE");
+    climb(world, "SHARE");
     useHint(world); // HINT: CHANGE LETTER 4 TO P
-    climb(world, "DEEF"); // real rejection: one letter changed, not a word
-    world.typed = "DEEF"; // the rejected try, typed again in full
-    world.tide = 0.42;
+    climb(world, "SHAFE"); // real rejection: one letter changed, not a word
+    world.typed = "SHAFE"; // the rejected try, typed again in full
+    world.tide = 0.86; // 14s of tide left, crest under the typed row
     world.now = 30;
     return world;
   }
@@ -41,6 +47,7 @@ export function shotWorld(name) {
     startLevel(world, 11); // STONE -> SHAPE at par
     world.score = 15302;
     world.totalStars = 33;
+    world.levelStars = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3];
     climb(world, "STORE");
     climb(world, "STARE");
     climb(world, "SHARE");

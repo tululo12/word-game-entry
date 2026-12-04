@@ -41,6 +41,11 @@ export const COLORS = {
   ghostFill: "rgba(168,220,236,0.62)",
   ghostEdge: "#d8f4fc",
   ghostText: "#0f4a5e",
+  // The next-rung preview: a warm cream tile row, dashed like a rung
+  // being composed, so the climb ahead reads as a real rung in
+  // progress — never as placeholder question marks.
+  previewFill: "#f7efdb",
+  previewEdge: "#e8d9ae",
   water: "rgba(69,200,242,0.55)",
   waterDeep: "rgba(35,150,205,0.62)",
   foam: "#eafcff",
@@ -54,6 +59,11 @@ export const COLORS = {
   pipEmpty: "#4aa3bd",
   starDim: "#35788f",
   panelBright: "rgba(30,118,145,0.92)",
+  // Depth panel (dictionary + campaign map): a brighter lagoon slab
+  // than the ladder panel, so the right side of the play field carries
+  // evidence instead of flat water.
+  depthTop: "#2f97b5",
+  depthBottom: "#1a6d89",
   demoBright: "rgba(20,94,116,0.88)",
   victoryPanel: "rgba(28,120,148,0.96)",
   pressPill: "rgba(16,72,92,0.85)",
