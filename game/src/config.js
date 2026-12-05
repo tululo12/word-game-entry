@@ -38,7 +38,7 @@ export const COLORS = {
   ink: "#f2fbfd",
   dim: "#c9e9f1",
   gold: "#ffd166",
-  ghostFill: "rgba(168,220,236,0.62)",
+  ghostFill: "rgba(178,226,240,0.72)",
   ghostEdge: "#d8f4fc",
   ghostText: "#0f4a5e",
   // The next-rung preview: a warm cream tile row, dashed like a rung

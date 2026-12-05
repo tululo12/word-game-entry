@@ -25,6 +25,8 @@ export function createWorld() {
     tide: 0,             // 0..1, the level is lost at 1
     tideSeconds: 60,
     lastChanged: -1,     // tile index that changed on the last legal step
+    lastGain: 0,         // points the last legal step paid, for the score pop
+    gainAt: -10,         // world.now when that step landed
     hintWord: null,
     shake: 0,            // seconds of tile shake left after a bad move
     splash: 0,           // seconds of splash burst left after a good move
@@ -54,6 +56,8 @@ export function startLevel(world, index) {
   world.tide = 0;
   world.tideSeconds = tideSecondsForPar(level.par);
   world.lastChanged = -1;
+  world.lastGain = 0;
+  world.gainAt = -10;
   world.hintWord = null;
   world.shake = 0;
   world.splash = 0;
@@ -96,7 +100,14 @@ export function submitStep(world) {
   world.stepsUsed++;
   world.streak++;
   world.splash = 0.5;
-  world.score += SCORE.stepBase + SCORE.streakStep * (world.streak - 1);
+  // The step's pay, remembered with its moment: the renderer floats a
+  // "+N" pop off the banked rung while the gain is fresh, so a legal
+  // guess pays visibly — feedback for a climb, not only for a miss.
+  // A rejection never touches this: the pop belongs to the last rung
+  // that really landed.
+  world.lastGain = SCORE.stepBase + SCORE.streakStep * (world.streak - 1);
+  world.gainAt = world.now;
+  world.score += world.lastGain;
   if (next === level.target) completeLevel(world);
 }
 
@@ -138,6 +149,8 @@ export function undoStep(world) {
   world.hintWord = null;
   world.streak = 0;
   world.lastChanged = -1;
+  world.lastGain = 0;
+  world.gainAt = -10;
   world.feedback = "STEPPED BACK TO " + currentWord(world);
   world.feedbackGood = true;
   world.feedbackAt = world.now;

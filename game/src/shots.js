@@ -21,7 +21,9 @@ export function shotWorld(name) {
     // try the dictionary rejects — the red ✗ banner is the last word on
     // screen, the hint bubble still points at P, and the player is
     // retyping the rejected word in full. A rejected guess is not a
-    // step, so the streak holds. The tide is parked at 14 seconds left,
+    // step, so the streak holds — and the "+70" pop from the SHARE rung
+    // is still floating beside it: the same frame proves feedback for
+    // a climb and for a miss. The tide is parked at 14 seconds left,
     // its foam crest just under the typed row: a five-letter climb at
     // the moment of maximum tension, not a quiet mid-level pause.
     startCampaign(world);
@@ -31,12 +33,13 @@ export function shotWorld(name) {
     world.levelStars = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3];
     climb(world, "STORE");
     climb(world, "SHORE");
+    world.now = 27.6; // SHARE lands here; its gain pop is 1.8s old at the shot
     climb(world, "SHARE");
     useHint(world); // HINT: CHANGE LETTER 4 TO P
     climb(world, "SHAFE"); // real rejection: one letter changed, not a word
     world.typed = "SHAFE"; // the rejected try, typed again in full
     world.tide = 0.86; // 14s of tide left, crest under the typed row
-    world.now = 30;
+    world.now = 29.4;
     return world;
   }
   if (name === "complete") {
